@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Tracker</title>
+  </head>
+  <body>
+    <!--
+      This empty div is the whole page. React fills it in at runtime.
+      That is why a React app is called a "single page application".
+
+      DevOps consequence: the web server must return index.html for ANY path,
+      because /about does not exist as a file - React handles the routing in
+      the browser. We configure that in the nginx image in Phase 2.
+    -->
+    <div id="root"></div>
+
+    <!-- Vite reads this script tag and builds everything reachable from it. -->
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

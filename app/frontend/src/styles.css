@@ -1,0 +1,109 @@
+/* Plain CSS. No framework, so there is nothing extra to learn or debug. */
+
+:root {
+  --bg: #0f1117;
+  --card: #171a23;
+  --border: #262b38;
+  --text: #e6e8ee;
+  --muted: #8b93a7;
+  --accent: #4f8cff;
+  --danger: #ff6b6b;
+  --ok: #3ecf8e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 20px;
+}
+
+.header h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.02em; }
+.subtitle { margin: 4px 0 28px; color: var(--muted); font-size: 0.9rem; }
+
+.banner {
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.banner-error { background: #3a1c1c; border: 1px solid #6b2b2b; color: #ffc9c9; }
+.banner button { margin-left: auto; }
+
+.add-form { display: flex; gap: 8px; margin-bottom: 20px; }
+
+input[type="text"] {
+  flex: 1;
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+button {
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.1); }
+
+.task-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.task label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+.task.done span { text-decoration: line-through; color: var(--muted); }
+
+.task .delete {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 0 6px;
+}
+.task .delete:hover { color: var(--danger); }
+
+.muted { color: var(--muted); font-size: 0.88rem; }
+.count { margin-top: 14px; }
+
+.footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.footer code { color: var(--ok); background: #10141c; padding: 2px 6px; border-radius: 4px; }
+.footer button { margin-left: auto; padding: 6px 12px; font-size: 0.8rem; }
