@@ -42,7 +42,15 @@ Write your first Terraform module. Create a VPC (the network) and an ECR
 repository (the image registry). Push your Docker images to ECR.
 
 Topics: providers, resources, variables, outputs, state, `terraform plan/apply`,
-remote state in S3 + DynamoDB locking, how to write a **reusable module**.
+remote state in S3 with **native locking** (`use_lockfile` — not DynamoDB, see
+[../terraform/README.md](../terraform/README.md)), and how to write a
+**reusable module**.
+
+Split into two parts:
+
+- **3a** — AWS account, IAM user, CLI, state bucket →
+  [05-aws-account-setup.md](05-aws-account-setup.md)
+- **3b** — the VPC and ECR modules, and pushing our Phase 2 images
 
 > **Note:** In your day job you use **ACR** (Azure Container Registry).
 > On AWS the equivalent is **ECR** (Elastic Container Registry). Same idea,
