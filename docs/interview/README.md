@@ -35,6 +35,21 @@ Environment variables, from a ConfigMap (non-secret) or a Secret (sensitive),
 read once at startup. Never hard-code or bake config into the image —
 build the image once, deploy it to every environment.
 
+**Difference between liveness, readiness and startup probes?**
+Liveness — "is the process stuck?"; failing it **restarts** the container.
+Readiness — "should this Pod receive traffic?"; failing it **removes the Pod
+from Service endpoints** without restarting. Startup — "has it finished
+booting?"; it runs first and pauses the other two. Dependency checks belong in
+readiness only: a DB check in liveness turns a slow database into a
+cluster-wide restart storm.
+
+**Why did the same `node_modules` fail after moving from Windows to Linux?**
+Some npm packages ship a compiled native binary selected at install time by
+platform — `@esbuild/win32-x64` versus `@esbuild/linux-x64`. Never share
+`node_modules` across operating systems; delete and reinstall. This is exactly
+the class of problem container images solve: the image pins the OS, the runtime
+version and the compiled artefacts together.
+
 **Why can't a React app read a runtime environment variable?**
 The build tool substitutes `VITE_*` / `REACT_APP_*` values at *build* time and
 bakes them into the JS bundle. In production the container is just nginx serving

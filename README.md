@@ -56,9 +56,21 @@ Practice-EKS/
 
 ---
 
+## Development environment
+
+Everything runs in **WSL Ubuntu 24.04**, not Windows PowerShell. The repo sits
+at `d:\Practice-EKS` on Windows, which WSL sees as `/mnt/d/Practice-EKS`.
+Node is managed by **nvm**, pinned to the version in [.nvmrc](.nvmrc).
+
+Reason: EKS nodes run Linux, containers run Linux, and every AWS/Kubernetes tool
+is first-class there. Practising on Linux means the commands you learn are the
+commands you will actually use on the job.
+
+---
+
 ## Start here
 
-1. [docs/01-prerequisites.md](docs/01-prerequisites.md) — install the tools
+1. [docs/01-prerequisites.md](docs/01-prerequisites.md) — the WSL setup and tools
 2. [docs/02-nodejs-and-react-for-devops.md](docs/02-nodejs-and-react-for-devops.md) — the 20% of Node/React you need
 3. [docs/03-run-the-app-locally.md](docs/03-run-the-app-locally.md) — Phase 1
 
