@@ -74,6 +74,7 @@ commands you will actually use on the job.
 2. [docs/02-nodejs-and-react-for-devops.md](docs/02-nodejs-and-react-for-devops.md) — the 20% of Node/React you need
 3. [docs/03-run-the-app-locally.md](docs/03-run-the-app-locally.md) — Phase 1
 4. [docs/04-docker.md](docs/04-docker.md) — Phase 2
+5. [docs/05-aws-account-setup.md](docs/05-aws-account-setup.md) — Phase 3a
 
 Run the whole stack:
 
