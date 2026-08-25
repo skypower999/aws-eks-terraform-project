@@ -60,7 +60,58 @@ paths, fetch a `/config.json` at page load, or (worst) build per environment.
 
 ## Phase 2 — Docker
 
-*(filled in after Phase 2)*
+**Image vs container?**
+An image is an immutable, layered filesystem plus metadata — a template.
+A container is a running instance with a thin writable layer on top, discarded
+when the container is removed.
+
+**How do you make an image smaller?**
+Multi-stage builds so build tools never reach the final image; minimal base
+(alpine / distroless); `npm ci --omit=dev`; a real `.dockerignore`; clean
+package caches in the same `RUN` layer that created them.
+Measured here: frontend 74 MB (nginx + static files, **no Node**) vs backend
+240 MB (Node runtime + prod deps).
+
+**How do you make builds faster?**
+Order instructions least-changing first — copy `package*.json` and run
+`npm ci` *before* copying `src/`, so a code edit reuses the cached dependency
+layer. Keep the build context small. Use BuildKit cache mounts / `--cache-from`
+in CI.
+
+**How do secrets get into a container?**
+At runtime only — env vars from a Secret, or a mounted volume. Never `COPY` or
+`ARG` at build time: layers are immutable, so a secret added and later `rm`'d
+is still extractable from the image by anyone who pulls it.
+
+**Why not run as root?**
+Container isolation is weaker than a VM boundary; root inside makes an escape
+or a host mount far more dangerous. Use a non-root `USER`, drop all
+capabilities, set `readOnlyRootFilesystem`. Note: ports < 1024 need root, so a
+non-root web server listens on 8080 and the Service maps 80 → 8080.
+
+**`CMD` exec form vs shell form — why does it matter?**
+Shell form (`CMD node server.js`) makes `/bin/sh` PID 1. The shell does **not**
+forward SIGTERM, so graceful shutdown never runs and Kubernetes SIGKILLs the
+container after the grace period, dropping in-flight requests on every deploy.
+Always use the exec form: `CMD ["node", "server.js"]`.
+
+**How do containers find each other?**
+By DNS name — the Compose network in dev, CoreDNS in Kubernetes
+(`backend.taskapp.svc.cluster.local`). Never by IP; IPs change on every restart.
+
+**Compose vs Kubernetes?**
+Compose runs containers on one machine; it is a dev tool. Kubernetes schedules
+across a cluster and adds self-healing, rolling updates, autoscaling, service
+discovery and declarative desired state. Compose has `depends_on` ordering —
+**Kubernetes deliberately does not**, so every app must tolerate missing
+dependencies and retry.
+
+**A container works from the host but not from inside itself. What do you check?**
+IPv6 vs IPv4 on `localhost`. Inside a container `/etc/hosts` maps `localhost`
+to both `127.0.0.1` and `::1`. A server bound to `0.0.0.0` is IPv4-only, and a
+client that tries `::1` first gets connection refused. Use an explicit
+`127.0.0.1` in healthchecks and exec probes. (Kubernetes `httpGet` probes use
+the Pod IP, so they avoid this; `exec` probes calling `curl localhost` do not.)
 
 ---
 

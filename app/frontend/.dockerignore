@@ -1,0 +1,15 @@
+# See app/backend/.dockerignore for why this file matters.
+
+node_modules
+
+# dist/ is BUILT INSIDE the image. Copying your laptop's dist/ in would risk
+# shipping a stale build that does not match the source in this commit.
+dist
+
+npm-debug.log*
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+README.md

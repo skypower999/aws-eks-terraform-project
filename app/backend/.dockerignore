@@ -1,0 +1,26 @@
+# Everything listed here is EXCLUDED from the build context - the set of files
+# Docker uploads to the daemon before building.
+#
+# Why it matters:
+#   1. Speed. node_modules is ~70 MB and thousands of files. Sending it wastes
+#      time on every single build.
+#   2. Correctness. node_modules built on your laptop may contain binaries for
+#      the wrong OS. The image must build its own, inside Linux.
+#   3. Security. Without this file, a stray .env with real credentials gets
+#      copied into the image, and anyone who pulls the image can read it.
+#      Deleting it in a later RUN does NOT help - the layer still contains it.
+#
+# Forgetting .dockerignore is one of the most common real-world mistakes.
+
+node_modules
+npm-debug.log*
+
+# Secrets - never in an image
+.env
+.env.*
+!.env.example
+
+# Not needed at runtime
+Dockerfile
+.dockerignore
+README.md

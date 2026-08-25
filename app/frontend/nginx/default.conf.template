@@ -1,0 +1,91 @@
+# =============================================================================
+# nginx config for the React frontend.
+#
+# This is a .template, not a .conf, on purpose.
+#
+# The official nginx image runs envsubst over every file in
+# /etc/nginx/templates/*.template at CONTAINER START and writes the result to
+# /etc/nginx/conf.d/. So ${BACKEND_URL} below is filled in from an environment
+# variable each time the container starts.
+#
+# This is the answer to a problem we hit in Phase 1: a React bundle cannot read
+# environment variables, because it is just static files with no process. But
+# the WEB SERVER in front of it can. So one image works in every environment:
+#
+#   docker compose -> BACKEND_URL=http://backend:3000
+#   kubernetes     -> BACKEND_URL=http://backend.taskapp.svc.cluster.local:3000
+#
+# "Build once, deploy everywhere" - the same image artefact is promoted from
+# dev to prod with no rebuild. That is what makes a release reproducible.
+# =============================================================================
+
+server {
+    # 8080, not 80.
+    # Ports below 1024 are privileged on Linux and need root to bind. We run
+    # nginx as a non-root user, so we use an unprivileged port. Kubernetes
+    # securityContext.runAsNonRoot would refuse this container otherwise.
+    listen       8080;
+    server_name  _;
+
+    root  /usr/share/nginx/html;
+    index index.html;
+
+    # Compress text responses. Cheap win: our JS bundle drops from ~145 KB to
+    # ~47 KB on the wire.
+    gzip              on;
+    gzip_types        text/plain text/css text/javascript application/javascript application/json image/svg+xml;
+    gzip_min_length   1024;
+
+    # --- API proxy ------------------------------------------------------------
+    # Anything starting with /api goes to the backend container.
+    #
+    # The browser therefore only ever talks to ONE origin, so there is no CORS
+    # at all. This is a small local version of what the Kubernetes Ingress will
+    # do in Phase 6: one entry point, routed by path.
+    location /api/ {
+        proxy_pass       ${BACKEND_URL};
+
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Do not let a hung backend hold connections open forever.
+        proxy_connect_timeout 5s;
+        proxy_read_timeout    30s;
+    }
+
+    # --- Health endpoint for THIS container -----------------------------------
+    # Kubernetes will probe the frontend Pod too. It must not depend on the
+    # backend being up - the frontend is healthy even when the API is down.
+    location = /healthz {
+        access_log off;
+        add_header Content-Type application/json;
+        return 200 '{"status":"ok"}';
+    }
+
+    # --- Static assets --------------------------------------------------------
+    # Vite puts a content hash in each filename (index-DVcoqx6q.js). If the file
+    # changes, the name changes. So these can be cached forever, safely.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # --- SPA fallback ---------------------------------------------------------
+    # A single page app handles routing in the browser. /about is not a real
+    # file on disk, so nginx would return 404. This line says: try the exact
+    # file, then the directory, and if neither exists serve index.html and let
+    # React figure it out.
+    #
+    # Forgetting this is the classic "the app works, but refreshing any page
+    # other than the home page gives a 404" bug.
+    location / {
+        try_files $uri $uri/ /index.html;
+
+        # index.html must NEVER be cached. It is the file that points at the
+        # hashed asset names; a stale copy means users keep loading the old app.
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+    }
+}

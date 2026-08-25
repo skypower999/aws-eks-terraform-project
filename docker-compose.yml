@@ -1,0 +1,97 @@
+# =============================================================================
+# docker-compose.yml - run the whole app locally with one command.
+#
+# Compose is a local-development tool, NOT a production one. But it is a very
+# good stepping stone to Kubernetes, because the ideas map almost one to one:
+#
+#   Compose service   ->  Kubernetes Deployment
+#   Compose network   ->  Kubernetes cluster network + Service DNS
+#   `ports:`          ->  Service of type NodePort / LoadBalancer, or Ingress
+#   `environment:`    ->  ConfigMap / Secret
+#   `healthcheck:`    ->  readinessProbe / livenessProbe
+#   `depends_on:`     ->  (no equivalent - Kubernetes has no ordering!)
+#
+# That last row is important and gets asked in interviews. Kubernetes does NOT
+# start Pods in order. Every service must tolerate its dependencies being
+# temporarily unavailable and retry. Our frontend already does: it shows a
+# red banner and a Retry button instead of crashing.
+# =============================================================================
+
+services:
+
+  backend:
+    build:
+      context: ./app/backend
+    image: task-api:local
+    container_name: task-api
+
+    environment:
+      PORT: "3000"
+      APP_ENV: docker          # the footer in the UI will now say "docker"
+      APP_VERSION: "1.0.0"
+      CORS_ORIGIN: "*"         # not needed via nginx, but harmless for direct calls
+
+    ports:
+      # HOST:CONTAINER - publish 3000 so you can curl the API directly from WSL.
+      # In Kubernetes you would NOT expose this publicly; only the frontend and
+      # the Ingress would reach it, through a ClusterIP Service.
+      - "3000:3000"
+
+    # Compose's version of a readinessProbe.
+    #
+    # Two gotchas are baked into this one line, and we hit BOTH while building
+    # this project:
+    #
+    # 1. wget, not curl. Alpine ships busybox wget but has NO curl. Knowing
+    #    what your base image actually contains is a real debugging skill -
+    #    alpine is missing a lot of what you expect from ubuntu/debian.
+    #
+    # 2. 127.0.0.1, not localhost.  <-- this one cost us a failing healthcheck
+    #    Inside the container /etc/hosts maps `localhost` to BOTH 127.0.0.1
+    #    (IPv4) and ::1 (IPv6). Node's app.listen(port, '0.0.0.0') binds IPv4
+    #    only. busybox wget tries the IPv6 address first, gets "connection
+    #    refused", and the healthcheck fails - even though the app is perfectly
+    #    healthy and works fine from outside.
+    #
+    #    Symptom to remember: "works from the host, fails from inside the
+    #    container". Nine times out of ten it is IPv6 vs IPv4 on localhost.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+    restart: unless-stopped
+
+
+  frontend:
+    build:
+      context: ./app/frontend
+    image: task-ui:local
+    container_name: task-ui
+
+    environment:
+      # "backend" here is the SERVICE NAME above. Compose runs a DNS server on
+      # its network so containers find each other by service name.
+      #
+      # Kubernetes does exactly the same thing with CoreDNS: a Service named
+      # `backend` in namespace `taskapp` resolves at
+      #   backend
+      #   backend.taskapp
+      #   backend.taskapp.svc.cluster.local
+      # Same idea, same reason: never hard-code IPs, they change on every restart.
+      BACKEND_URL: "http://backend:3000"
+
+    ports:
+      # Browser -> localhost:8080 -> nginx (8080 inside the container)
+      - "8080:8080"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+# No `networks:` block is needed - Compose creates a default bridge network and
+# puts both services on it automatically.

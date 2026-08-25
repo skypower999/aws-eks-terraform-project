@@ -26,9 +26,9 @@ from laptop to a production-shaped EKS cluster.
 | Phase | What we do | Status |
 |-------|-----------|--------|
 | 0 | Install tools, set up the repo | ✅ done |
-| 1 | Write the app and run it **locally** (no Docker) | 👉 current |
-| 2 | Write Dockerfiles, build images, run with Docker Compose | ⬜ |
-| 3 | Terraform: VPC + **ECR**, push images to ECR | ⬜ |
+| 1 | Write the app and run it **locally** (no Docker) | ✅ done |
+| 2 | Write Dockerfiles, build images, run with Docker Compose | ✅ done |
+| 3 | Terraform: VPC + **ECR**, push images to ECR | 👉 current |
 | 4 | Terraform: **EKS cluster** + node group | ⬜ |
 | 5 | Kubernetes manifests: Deployment, Service, ConfigMap, Secret | ⬜ |
 | 6 | Ingress + AWS Load Balancer Controller, real URL | ⬜ |
@@ -73,6 +73,15 @@ commands you will actually use on the job.
 1. [docs/01-prerequisites.md](docs/01-prerequisites.md) — the WSL setup and tools
 2. [docs/02-nodejs-and-react-for-devops.md](docs/02-nodejs-and-react-for-devops.md) — the 20% of Node/React you need
 3. [docs/03-run-the-app-locally.md](docs/03-run-the-app-locally.md) — Phase 1
+4. [docs/04-docker.md](docs/04-docker.md) — Phase 2
+
+Run the whole stack:
+
+```bash
+cd /mnt/d/Practice-EKS
+docker compose up -d --build --wait
+# open http://localhost:8080
+```
 
 ---
 
